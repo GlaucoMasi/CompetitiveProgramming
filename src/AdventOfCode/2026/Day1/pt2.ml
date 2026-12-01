@@ -1,5 +1,12 @@
-let lines = In_channel.input_all stdin |> String.trim |> String.split_on_char '\n'
+open Base
+open Stdio
 
-let () =
-  let ans = List.length lines in
-  Printf.printf "%d\n" ans
+let parse lines = List.map lines ~f:Int.of_string
+let solve nums = 
+  let groups = List.sort_and_group nums ~compare:Int.compare in
+  let sorted = List.sort groups ~compare:(fun a b -> Int.compare (List.length a) (List.length b)) in
+  let top = List.take sorted 3 in
+  let ids = List.map top ~f:List.hd_exn in
+  List.fold ids ~init:1 ~f:( * )
+
+let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"

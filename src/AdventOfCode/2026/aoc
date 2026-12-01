@@ -17,7 +17,8 @@ case "$1" in
       [ -e "$dir/pt$p.ml" ] || cp template.ml.in "$dir/pt$p.ml"
     done
     touch "$dir/input.txt" "$dir/example.txt"
-    [ -e "$dir/dune" ] || printf '(executables\n (names pt1 pt2)\n (libraries str))\n' > "$dir/dune" ;;
+    [ -e "$dir/dune" ] || printf '(executables\n (names pt1 pt2)\n (libraries base stdio str))\n' > "$dir/dune"
+    dune build "./$dir" ;; # serve all'editor
   run)
     [[ "${3:-}" =~ ^[12]$ ]] || usage
     file=${4:-input.txt}
