@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# ./aoc new 1            crea Day1/ con pt1.ml, pt2.ml, input.txt, example.txt
+# ./aoc run 1 2 [file]   compila ed esegue Day1/pt2 (default: input.txt)
+set -euo pipefail
+self=$(realpath "$0")
+caller=$PWD
+cd "$(dirname "$self")"
+usage() { sed -n '2,3p' "$self"; exit 1; }
+
+[[ "${2:-}" =~ ^[0-9]+$ ]] || usage
+dir="Day$2"
+
+case "$1" in
+  new)
+    mkdir -p "$dir"
+    for p in 1 2; do
+      [ -e "$dir/pt$p.ml" ] || cp template.ml.in "$dir/pt$p.ml"
+    done
+    touch "$dir/input.txt" "$dir/example.txt"
+    [ -e "$dir/dune" ] || printf '(executables\n (names pt1 pt2)\n (libraries str))\n' > "$dir/dune" ;;
+  run)
+    [[ "${3:-}" =~ ^[12]$ ]] || usage
+    file=${4:-input.txt}
+    # cerca il file prima nella cartella del giorno, poi da dove hai lanciato il comando
+    if [ -f "$dir/$file" ]; then input="$dir/$file"
+    elif [ -n "${4:-}" ] && [ -f "$(cd "$caller" && realpath -m "$file")" ]; then input=$(cd "$caller" && realpath "$file")
+    else echo "manca l'input: $dir/$file" >&2; exit 1; fi
+    [ -s "$input" ] || { echo "input vuoto: $input" >&2; exit 1; }
+    dune build "./$dir/pt$3.exe"
+    time "./_build/default/$dir/pt$3.exe" < "$input" ;;
+  *) usage ;;
+esac

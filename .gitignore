@@ -1,5 +1,6 @@
 cookie_header.txt
 __pycache__
+_build
 
 *.out
 *.exe
