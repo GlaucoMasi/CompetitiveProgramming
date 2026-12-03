@@ -27,8 +27,11 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `List.map l ~f:(String.index_exn "abc")` | partial application: missing arg = new function |
 | `( + )`, `( * )` | operator as a function (`( * )` needs spaces) |
 | `if a > b then a else b` | `a > b ? a : b` |
-| `=` `<>` `not` | `==` `!=` `!` |
+| `=` `<>` `not` `&&` `\|\|` | `==` `!=` `!` `&&` `\|\|` (never use OCaml `==`/`!=`: pointer compare) |
+| `Char.equal a b` · `String.equal` | Base `=` is **ints only** |
 | `(a, b)` / `let a, b = pair in` | pair / unpack it |
+| `let f (grid, pts) = ...` · `fun ((r, c1), (_, c2)) -> ...` | unpack right in the parameters |
+| `... \|> fun n -> n / 4` | one last step at the end of a pipeline |
 | `_x` | unused variable |
 | `'c'` / `"str"` | char / string |
 | `failwith "msg"` | `throw` |
@@ -55,6 +58,9 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | `List.sort l ~compare:Int.compare` | ascending (`Int.compare b a` = descending) |
 | `List.sort_and_group [5; 7; 5] ~compare:Int.compare` | `[[5; 5]; [7]]` |
 | `List.count l ~f` · `List.find l ~f` | count_if · `Some x` / `None` |
+| `List.filter_mapi l ~f:(fun i x -> if .. then Some .. else None)` | filter + map with index |
+| `List.concat_mapi l ~f:(fun i x -> list)` | nested `for` + `push_back` into one list |
+| `List.cartesian_product a b` · `a @ b` | all (x, y) pairs · concatenate |
 | `List.range 1 4` · `List.range ~stride:(-1) 6 0` | `[1; 2; 3]` · `[6; ...; 1]` |
 | `String.to_list "ab"` · `String.index_exn "abc" 'b'` | `['a'; 'b']` · `1` |
 | `Int.of_string "5"` · `Int.max a b` | stoi · max |
@@ -68,6 +74,24 @@ let total, _last =
   List.fold l ~init:(0, 0) ~f:(fun (total, prev) x -> total + (x - prev), x)
 in
 total
+```
+
+## Recursion
+
+```ocaml
+let rec pairs l =                          (* [a; b; c] -> [(a,b); (a,c); (b,c)] *)
+  match l with
+  | [] -> []
+  | x :: rest -> List.map rest ~f:(fun y -> x, y) @ pairs rest
+;;
+```
+
+## Grid
+
+```ocaml
+let grid = Array.of_list lines in      (* string array *)
+grid.(r).[c]                           (* .( ) array, .[ ] string; check bounds first with && *)
+Array.length grid   String.length grid.(r)
 ```
 
 ## Arrays `[| 1; 2 |]` and mutation
@@ -85,3 +109,5 @@ let t = ref 0 in  for i = 1 to 3 do t := !t + i done;  !t     (* := write, ! rea
 | `Syntax error` on a `let` | look at the line **above**: missing `in`, or empty function |
 | `has type X but ... expected of type Y` | you gave X, it wanted Y |
 | `Unbound value x` | `x` doesn't exist here |
+| type error on a line that looks fine | OCaml inferred the type from an **earlier** use, look there |
+| `Syntax error: ) expected` in a lambda | missing `fun` |
