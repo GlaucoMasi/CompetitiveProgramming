@@ -1,6 +1,6 @@
 # OCaml cheat sheet
 
-`./aoc new 3` · `./aoc run 3 1 [example.txt]` · `Ctrl+S` formats · test every example first
+`./aoc new 3` · `./aoc run 3` (both parts, example + input) · `./aoc run 3 1 [example.txt]` · `Ctrl+S` formats · test every example first
 
 ```ocaml
 open Base
@@ -27,6 +27,9 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `List.map l ~f:(String.index_exn "abc")` | partial application: missing arg = new function |
 | `( + )`, `( * )` | operator as a function (`( * )` needs spaces) |
 | `if a > b then a else b` | `a > b ? a : b` |
+| `if .. then .. else if .. then .. else ..` | same chain as C++ |
+| `(a.(k) <- x; true)` | do something, then return a value |
+| `let solve = min_period` | a function is a value: just rename it |
 | `=` `<>` `not` `&&` `\|\|` | `==` `!=` `!` `&&` `\|\|` (never use OCaml `==`/`!=`: pointer compare) |
 | `Char.equal a b` · `String.equal` | Base `=` is **ints only** |
 | `(a, b)` / `let a, b = pair in` | pair / unpack it |
@@ -62,6 +65,11 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | `List.concat_mapi l ~f:(fun i x -> list)` | nested `for` + `push_back` into one list |
 | `List.cartesian_product a b` · `a @ b` | all (x, y) pairs · concatenate |
 | `List.range 1 4` · `List.range ~stride:(-1) 6 0` | `[1; 2; 3]` · `[6; ...; 1]` |
+| ``List.range 1 n ~stop:`inclusive`` | `[1; ...; n]` |
+| `List.find_exn l ~f` | first that matches, throws if none |
+| `List.sum (module Int) l ~f` | sum of `f x` (`(module Int)` says how to add) |
+| `String.for_alli s ~f:(fun i ch -> ..)` | loop that stops at the first `false` |
+| `String.concat ["ab"; "cd"]` | `"abcd"` |
 | `String.to_list "ab"` · `String.index_exn "abc" 'b'` | `['a'; 'b']` · `1` |
 | `Int.of_string "5"` · `Int.max a b` | stoi · max |
 

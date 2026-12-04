@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # ./aoc new 1            crea Day1/ con pt1.ml, pt2.ml, input.txt, example.txt
+# ./aoc run 1            esegue pt1 e pt2 su example.txt e input.txt
 # ./aoc run 1 2 [file]   compila ed esegue Day1/pt2 (default: input.txt)
 set -euo pipefail
 self=$(realpath "$0")
 caller=$PWD
 cd "$(dirname "$self")"
-usage() { sed -n '2,3p' "$self"; exit 1; }
+usage() { sed -n '2,4p' "$self"; exit 1; }
 
 [[ "${2:-}" =~ ^[0-9]+$ ]] || usage
 dir="Day$2"
@@ -20,7 +21,19 @@ case "$1" in
     [ -e "$dir/dune" ] || printf '(executables\n (names pt1 pt2)\n (libraries base stdio str))\n' > "$dir/dune"
     dune build "./$dir" ;; # serve all'editor
   run)
-    [[ "${3:-}" =~ ^[12]$ ]] || usage
+    if [ -z "${3:-}" ]; then
+      dune build "./$dir"
+      TIMEFORMAT=%3Rs
+      for p in 1 2; do
+        for f in example input; do
+          [ -s "$dir/$f.txt" ] || continue
+          printf 'pt%s %-8s ' "$p" "$f"
+          { time "./_build/default/$dir/pt$p.exe" < "$dir/$f.txt" | tr '\n' ' '; } 2>&1
+        done
+      done
+      exit 0
+    fi
+    [[ "$3" =~ ^[12]$ ]] || usage
     file=${4:-input.txt}
     # cerca il file prima nella cartella del giorno, poi da dove hai lanciato il comando
     if [ -f "$dir/$file" ]; then input="$dir/$file"
