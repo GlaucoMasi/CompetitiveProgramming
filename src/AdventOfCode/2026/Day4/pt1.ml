@@ -4,7 +4,7 @@ open Stdio
 let parse lines = lines
 
 let has_period s p =
-  let seen = Array.create ~len:(String.length s) '?' in
+  let seen = Array.create ~len:p '?' in
   String.for_alli s ~f:(fun i ch ->
     let k = i % p in
     if Char.equal ch '?'
