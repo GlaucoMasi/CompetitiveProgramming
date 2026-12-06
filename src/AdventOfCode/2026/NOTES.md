@@ -25,6 +25,9 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `x \|> f` | `f(x)` |
 | `let on_digits v ~f = .. \|> f \|> ..` | your own function taking a function |
 | `10_000` | `10000` |
+| `[ (fun (r, c) -> c, -r); ... ]` | functions are values: put them in a list, `find_exn` the one that works |
+| `let pos = position d1 d2 n in` / local `let f x = .. in` | capture values instead of passing them every time |
+| `Float.sqrt (Float.of_int n) \|> Int.of_float` | int and float never mix: convert explicitly |
 | `~f:g` | named argument `f = g` |
 | `List.map l ~f:(String.index_exn "abc")` | partial application: missing arg = new function |
 | `( + )`, `( * )` | operator as a function (`( * )` needs spaces) |
@@ -80,7 +83,9 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | `List.cartesian_product a b` · `a @ b` | all (x, y) pairs · concatenate |
 | `List.range 1 4` · `List.range ~stride:(-1) 6 0` | `[1; 2; 3]` · `[6; ...; 1]` |
 | ``List.range 1 n ~stop:`inclusive`` | `[1; ...; n]` |
-| `List.find_exn l ~f` | first that matches, throws if none |
+| `List.find_exn l ~f` · `List.for_all l ~f` | first that matches · `all_of` |
+| `List.dedup_and_sort l ~compare:Int.compare` | remove duplicates |
+| `String.lsplit2_exn "a-b,c" ~on:'-'` | `("a", "b,c")` split at first |
 | `List.sum (module Int) l ~f` | sum of `f x` (`(module Int)` says how to add) |
 | `String.for_alli s ~f:(fun i ch -> ..)` | loop that stops at the first `false` |
 | `String.concat ["ab"; "cd"]` · `"ab" ^ Int.to_string 3` | `"abcd"` · `"ab3"` (no auto conversion) |
@@ -122,6 +127,16 @@ Set.union a b   Set.diff a b   Set.filter s ~f   Set.is_empty s   Set.to_list s
 Set.sum (module Int) s ~f:Fn.id                   Fn.apply_n_times ~n:3 f x
 ```
 
+## Map
+
+```ocaml
+Map.of_alist_multi (module Int) [ 1, "a"; 1, "c" ]   (* {1 -> ["a"; "c"]}: build from a list of pairs *)
+Map.singleton (module Int) k v   Map.set m ~key ~data   Map.mem m k   Map.length m
+Map.find_exn m k   Map.find m k (Some/None)   Map.keys m   Map.filter m ~f:(fun value -> ..)
+```
+
+BFS: `let rec bfs dist frontier d = match frontier with [] -> dist | _ -> ... bfs dist next (d + 1)`
+
 ## Grid
 
 ```ocaml
@@ -147,3 +162,6 @@ let t = ref 0 in  for i = 1 to 3 do t := !t + i done;  !t     (* := write, ! rea
 | `Unbound value x` | `x` doesn't exist here |
 | type error on a line that looks fine | OCaml inferred the type from an **earlier** use, look there |
 | `Syntax error: ) expected` in a lambda | missing `fun` |
+| `Not_found_s` / exception at runtime | read the stack trace **bottom up**; often an empty line in example.txt |
+| `Hint: This function application is partial` | you forgot an argument |
+| unsure what `~f` receives | hover the function in VS Code: the type says it |
