@@ -23,6 +23,8 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `f x y` | `f(x, y)` |
 | `fun x -> x * 2` | `[](int x) { return x * 2; }` |
 | `x \|> f` | `f(x)` |
+| `let on_digits v ~f = .. \|> f \|> ..` | your own function taking a function |
+| `10_000` | `10000` |
 | `~f:g` | named argument `f = g` |
 | `List.map l ~f:(String.index_exn "abc")` | partial application: missing arg = new function |
 | `( + )`, `( * )` | operator as a function (`( * )` needs spaces) |
@@ -41,6 +43,16 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `Printf.failwithf "bad %c" c ()` | `throw` with formatting |
 | `-1 % 6 = 5` | Base `%` is never negative |
 
+## Variant types
+
+```ocaml
+type button =                   let press value button =
+  | Mul of int                      match button with
+  | Replace of char * char          | Mul a -> value * a
+  | Bksp                            | Replace (a, b) -> ...      (* Replace (x, y): pair needs , *)
+                                    | Bksp -> value / 10         (* no `| _ ->`: compiler checks all cases *)
+```
+
 ## match / Some / None
 
 ```ocaml
@@ -48,6 +60,8 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | 'r' -> 0                        | Some x -> x
 | _ -> failwith "?"               | None -> 0
 ```
+
+`match s with "oct" -> .. | _ when Char.equal s.[0] '*' -> ..` · match strings directly, `when` = extra condition, top to bottom.
 
 ## Lists `[1; 2; 3]`
 
@@ -69,7 +83,9 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | `List.find_exn l ~f` | first that matches, throws if none |
 | `List.sum (module Int) l ~f` | sum of `f x` (`(module Int)` says how to add) |
 | `String.for_alli s ~f:(fun i ch -> ..)` | loop that stops at the first `false` |
-| `String.concat ["ab"; "cd"]` | `"abcd"` |
+| `String.concat ["ab"; "cd"]` · `"ab" ^ Int.to_string 3` | `"abcd"` · `"ab3"` (no auto conversion) |
+| `String.split s ~on:' '` · `String.sub s ~pos ~len` · `String.drop_prefix s 1` | split · substr · drop first n |
+| `String.tr ~target:'a' ~replacement:'x' s` · `Printf.sprintf "%o" n` | replace chars · format to string |
 | `String.to_list "ab"` · `String.index_exn "abc" 'b'` | `['a'; 'b']` · `1` |
 | `Int.of_string "5"` · `Int.max a b` | stoi · max |
 
@@ -87,11 +103,23 @@ total
 ## Recursion
 
 ```ocaml
+let rec explore (reached, frontier) =       (* loop until done, carrying state *)
+  if Set.is_empty frontier then reached else (let ... in explore (..., ...))
+
+
 let rec pairs l =                          (* [a; b; c] -> [(a,b); (a,c); (b,c)] *)
   match l with
   | [] -> []
   | x :: rest -> List.map rest ~f:(fun y -> x, y) @ pairs rest
 ;;
+```
+
+## Set
+
+```ocaml
+Set.singleton (module Int) 0    Set.of_list (module Int) l    (* (module Int) only when creating *)
+Set.union a b   Set.diff a b   Set.filter s ~f   Set.is_empty s   Set.to_list s
+Set.sum (module Int) s ~f:Fn.id                   Fn.apply_n_times ~n:3 f x
 ```
 
 ## Grid
