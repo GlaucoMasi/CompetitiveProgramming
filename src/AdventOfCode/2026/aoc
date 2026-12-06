@@ -23,12 +23,16 @@ case "$1" in
   run)
     if [ -z "${3:-}" ]; then
       dune build "./$dir"
-      TIMEFORMAT=%3Rs
       for p in 1 2; do
         for f in example input; do
           [ -s "$dir/$f.txt" ] || continue
           printf 'pt%s %-8s ' "$p" "$f"
-          { time "./_build/default/$dir/pt$p.exe" < "$dir/$f.txt" | tr '\n' ' '; } 2>&1
+          start=$(date +%s%N)
+          if out=$("./_build/default/$dir/pt$p.exe" < "$dir/$f.txt" 2>&1); then
+            printf '%-12s %4dms\n' "$(echo "$out" | tr '\n' ' ')" "$(( ($(date +%s%N) - start) / 1000000 ))"
+          else
+            printf 'ERROR %s  (details: ./aoc run %s %s %s.txt)\n' "$(echo "$out" | head -1)" "$2" "$p" "$f"
+          fi
         done
       done
       exit 0
