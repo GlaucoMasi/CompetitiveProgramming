@@ -25,6 +25,7 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `x \|> f` | `f(x)` |
 | `let on_digits v ~f = .. \|> f \|> ..` | your own function taking a function |
 | `10_000` | `10000` |
+| `1. +. 2.` · `Float.(a > b)` · `Float.iround_nearest_exn` | float ops have a dot; `Float.( )` for comparisons |
 | `[ (fun (r, c) -> c, -r); ... ]` | functions are values: put them in a list, `find_exn` the one that works |
 | `let pos = position d1 d2 n in` / local `let f x = .. in` | capture values instead of passing them every time |
 | `Float.sqrt (Float.of_int n) \|> Int.of_float` | int and float never mix: convert explicitly |
@@ -63,6 +64,10 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | 'r' -> 0                        | Some x -> x
 | _ -> failwith "?"               | None -> 0
 ```
+
+`match String.split line ~on:' ' with [ name; "is"; "at"; xy ] -> .. | [ name; "is"; d; "from"; o ] -> ..` · match on a list of words: shape + pieces in one go.
+
+`C of int * int` = 2 args, write `C (x, y)` · `C of (int * int)` = 1 pair arg, `C (f s)` works.
 
 `match s with "oct" -> .. | _ when Char.equal s.[0] '*' -> ..` · match strings directly, `when` = extra condition, top to bottom.
 
@@ -118,6 +123,16 @@ let rec pairs l =                          (* [a; b; c] -> [(a,b); (a,c); (b,c)]
   | x :: rest -> List.map rest ~f:(fun y -> x, y) @ pairs rest
 ;;
 ```
+
+## Option
+
+```ocaml
+Option.map (Some 3) ~f:(fun x -> x + 1)   (* Some 4; None stays None *)
+Option.both a b                            (* Some (x, y) only if both are Some *)
+Option.value o ~default:[]   Option.value_exn o   List.find_map l ~f   (* first Some *)
+```
+
+Memo: `Hashtbl.find_or_add memo key ~default:(fun () -> ...)` inside a local `let rec`.
 
 ## Set
 
