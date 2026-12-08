@@ -25,6 +25,9 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `x \|> f` | `f(x)` |
 | `let on_digits v ~f = .. \|> f \|> ..` | your own function taking a function |
 | `10_000` | `10000` |
+| `~len` alone | punning for `~len:len` |
+| `String.init n ~f:(fun i -> ..)` · `snd pair` · `String.strip` | build string · 2nd of pair · trim |
+| `int` is 63-bit (~4.6e18) | no int64 needed, but `x * x` near 1e14 overflows |
 | `1. +. 2.` · `Float.(a > b)` · `Float.iround_nearest_exn` | float ops have a dot; `Float.( )` for comparisons |
 | `[ (fun (r, c) -> c, -r); ... ]` | functions are values: put them in a list, `find_exn` the one that works |
 | `let pos = position d1 d2 n in` / local `let f x = .. in` | capture values instead of passing them every time |
@@ -133,6 +136,15 @@ Option.value o ~default:[]   Option.value_exn o   List.find_map l ~f   (* first 
 ```
 
 Memo: `Hashtbl.find_or_add memo key ~default:(fun () -> ...)` inside a local `let rec`.
+
+## Buffer / binary search
+
+```ocaml
+let buf = Buffer.create 16 in  Buffer.add_string buf "ab";  Buffer.length buf
+Buffer.To_string.sub buf ~pos ~len      (* string; plain Buffer.sub gives bytes *)
+let rec search lo hi = if lo = hi then lo else (let mid = (lo + hi) / 2 in
+  if ok mid then search lo mid else search (mid + 1) hi)   (* smallest ok; watch overflow in ok *)
+```
 
 ## Set
 
