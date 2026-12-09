@@ -25,6 +25,10 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `x \|> f` | `f(x)` |
 | `let on_digits v ~f = .. \|> f \|> ..` | your own function taking a function |
 | `10_000` | `10000` |
+| `match s, d with \| '\|', (Up \| Down) \| ... -> true` | match on a pair + or-patterns |
+| `[ s ] -> ..` | list with exactly one element |
+| `Poly.equal a b` | compare variants (Base `=` is ints only) |
+| `Array.foldi` · `Array.existsi` · `Array.count` · `Array.sum (module Int)` | arrays have the list tools too |
 | `~len` alone | punning for `~len:len` |
 | `String.init n ~f:(fun i -> ..)` · `snd pair` · `String.strip` | build string · 2nd of pair · trim |
 | `int` is 63-bit (~4.6e18) | no int64 needed, but `x * x` near 1e14 overflows |
@@ -144,6 +148,17 @@ let buf = Buffer.create 16 in  Buffer.add_string buf "ab";  Buffer.length buf
 Buffer.To_string.sub buf ~pos ~len      (* string; plain Buffer.sub gives bytes *)
 let rec search lo hi = if lo = hi then lo else (let mid = (lo + hi) / 2 in
   if ok mid then search lo mid else search (mid + 1) hi)   (* smallest ok; watch overflow in ok *)
+```
+
+## Backtracking
+
+```ocaml
+exception Contradiction                                   (* declare once, top level *)
+raise Contradiction                                       (* anywhere, however deep *)
+match attempt s with                                      (* try / catch *)
+| solved -> solved
+| exception Contradiction -> try_each rest
+let copy = Array.map grid ~f:Array.copy                   (* cheap: immutable lists are shared *)
 ```
 
 ## Set
