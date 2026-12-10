@@ -53,6 +53,11 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `failwith "msg"` | `throw` |
 | `Printf.failwithf "bad %c" c ()` | `throw` with formatting |
 | `-1 % 6 = 5` | Base `%` is never negative |
+| `=` compare · `a.(i) <- x` · `r := x` | `==` · `a[i] = x` · `r = x` (`=` is **never** assignment) |
+| `not (f x)` · `f (-1)` | `not`/`-` grab only the next token: parenthesize |
+| `let ((_, g, s) as top) = ..` | unpack AND name the whole thing |
+| `List.group l ~break:(fun a b -> ..)` | split into groups; `true` = start new group (blank-line blocks) |
+| `List.dedup_and_sort ~compare:Poly.compare` | sort + unique (no plain dedup); `Poly.compare` for tuples |
 
 ## Variant types
 
@@ -167,7 +172,15 @@ let copy = Array.map grid ~f:Array.copy                   (* cheap: immutable li
 Set.singleton (module Int) 0    Set.of_list (module Int) l    (* (module Int) only when creating *)
 Set.union a b   Set.diff a b   Set.filter s ~f   Set.is_empty s   Set.to_list s
 Set.sum (module Int) s ~f:Fn.id                   Fn.apply_n_times ~n:3 f x
+Set.Poly.singleton (f, g, state)   Set.min_elt_exn q   Set.remove q x   Set.add q x
 ```
+
+Persistent: `add`/`remove` copy only the O(log n) path, rest shared (like persistent segtree).
+**Priority queue** = `Set.Poly` of `(priority, .., state)`: tuples compare left to right, `min_elt_exn` pops.
+
+A* (unit costs, BFS too big): sort by `f = g + h`, `h` = lower bound (max robot distance).
+`best` = `Hashtbl.Poly.create ()` state -> g; `Hashtbl.find` (option) · `Hashtbl.set best ~key ~data`.
+Multi-source BFS: start with all targets in the frontier -> distance grid (`-1` = unvisited).
 
 ## Map
 

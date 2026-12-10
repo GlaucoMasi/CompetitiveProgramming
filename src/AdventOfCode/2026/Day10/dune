@@ -1,0 +1,3 @@
+(executables
+ (names pt1 pt2)
+ (libraries base stdio str))
