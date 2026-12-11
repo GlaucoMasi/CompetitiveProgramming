@@ -58,6 +58,9 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `let ((_, g, s) as top) = ..` | unpack AND name the whole thing |
 | `List.group l ~break:(fun a b -> ..)` | split into groups; `true` = start new group (blank-line blocks) |
 | `List.dedup_and_sort ~compare:Poly.compare` | sort + unique (no plain dedup); `Poly.compare` for tuples |
+| `min a c` · `[ a; b ]` | **not** `min (a, c)` / `[ a, b ]`: those are ONE tuple argument / element |
+| `let parse_cond = function \| [] -> .. \| ..` | `fun x -> match x with`; matches the **last** arg |
+| `failwith ("bad: " ^ line)` | `^` joins strings; parens because application binds tighter |
 
 ## Variant types
 
@@ -98,6 +101,8 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | `List.filter_mapi l ~f:(fun i x -> if .. then Some .. else None)` | filter + map with index |
 | `List.concat_mapi l ~f:(fun i x -> list)` | nested `for` + `push_back` into one list |
 | `List.cartesian_product a b` · `a @ b` | all (x, y) pairs · concatenate |
+| `List.concat_map l ~f` · `List.filter_opt` | map + flatten · drop `None`s, unwrap `Some`s |
+| `List.rev l \|> List.fold ~init ~f:step` | fold from the back (`fold_right`'s `~f` takes elem first) |
 | `List.range 1 4` · `List.range ~stride:(-1) 6 0` | `[1; 2; 3]` · `[6; ...; 1]` |
 | ``List.range 1 n ~stop:`inclusive`` | `[1; ...; n]` |
 | `List.find_exn l ~f` · `List.for_all l ~f` | first that matches · `all_of` |
@@ -190,6 +195,10 @@ Map.singleton (module Int) k v   Map.set m ~key ~data   Map.mem m k   Map.length
 Map.find_exn m k   Map.find m k (Some/None)   Map.keys m   Map.filter m ~f:(fun value -> ..)
 ```
 
+Interval sets (inclusive `(lo, hi)`): sort, then fold keeping the result **reversed** so the head is `out.back()`:
+`| (cl, ch) :: rest when lo <= ch + 1 -> (cl, max ch hi) :: rest | _ -> (lo, hi) :: acc` then `List.rev`.
+Work **backwards** through a program: preimage = (invert(S) ∩ cond holds) ∪ (S ∩ cond fails). `±10^15` as infinity.
+
 BFS: `let rec bfs dist frontier d = match frontier with [] -> dist | _ -> ... bfs dist next (d + 1)`
 
 ## Grid
@@ -218,5 +227,6 @@ let t = ref 0 in  for i = 1 to 3 do t := !t + i done;  !t     (* := write, ! rea
 | type error on a line that looks fine | OCaml inferred the type from an **earlier** use, look there |
 | `Syntax error: ) expected` in a lambda | missing `fun` |
 | `Not_found_s` / exception at runtime | read the stack trace **bottom up**; often an empty line in example.txt |
+| `has type 'a * 'b but ... expected int` | you called `f (a, b)`: write `f a b` |
 | `Hint: This function application is partial` | you forgot an argument |
 | unsure what `~f` receives | hover the function in VS Code: the type says it |
