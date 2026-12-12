@@ -61,6 +61,7 @@ let () = In_channel.input_lines stdin |> parse |> solve |> printf "%d\n"
 | `min a c` · `[ a; b ]` | **not** `min (a, c)` / `[ a, b ]`: those are ONE tuple argument / element |
 | `let parse_cond = function \| [] -> .. \| ..` | `fun x -> match x with`; matches the **last** arg |
 | `failwith ("bad: " ^ line)` | `^` joins strings; parens because application binds tighter |
+| `(* comment *)` · `open_` / `floor` | `//` is **not** a comment · `open` is a keyword: pick another name |
 
 ## Variant types
 
@@ -101,6 +102,7 @@ match c with                      match List.find l ~f:(fun x -> x > 3) with
 | `List.filter_mapi l ~f:(fun i x -> if .. then Some .. else None)` | filter + map with index |
 | `List.concat_mapi l ~f:(fun i x -> list)` | nested `for` + `push_back` into one list |
 | `List.cartesian_product a b` · `a @ b` | all (x, y) pairs · concatenate |
+| `List.chunks_of l ~length:3` · `List.split_n l 2` | fixed-size groups · `(first 2, rest)` |
 | `List.concat_map l ~f` · `List.filter_opt` | map + flatten · drop `None`s, unwrap `Some`s |
 | `List.rev l \|> List.fold ~init ~f:step` | fold from the back (`fold_right`'s `~f` takes elem first) |
 | `List.range 1 4` · `List.range ~stride:(-1) 6 0` | `[1; 2; 3]` · `[6; ...; 1]` |
@@ -187,12 +189,23 @@ A* (unit costs, BFS too big): sort by `f = g + h`, `h` = lower bound (max robot 
 `best` = `Hashtbl.Poly.create ()` state -> g; `Hashtbl.find` (option) · `Hashtbl.set best ~key ~data`.
 Multi-source BFS: start with all targets in the frontier -> distance grid (`-1` = unvisited).
 
+**Dijkstra** (weights ≥ 0): `Set.Poly` of `(dist, node)` + `Map.Poly` node -> dist, lazy deletion:
+pop `Set.min_elt`, `Set.remove`, fold over `(v, dv)` edges: `if dv < Option.value (Map.find dist v) ~default:inf`
+then `Map.set` + `Set.add` else unchanged. O(E log V).
+BFS = unit weights · Dijkstra = weights ≥ 0 · Bellman–Ford = negative weights · Floyd–Warshall = all pairs, tiny graph.
+One Dijkstra per source you care about (4 doors) beats all-pairs on 1444 nodes.
+
+**Self-similar / recursive maps**: summarize a block by a small table (door x door -> dist, `inf` = no path).
+Same `combine` for cells (floor = all 0, wall = all `inf`, step = 1) and for sub-blocks; `Fn.apply_n_times ~n step level0`.
+Check the trick holds (only middle doors live) with brute-force BFS on small levels.
+
 ## Map
 
 ```ocaml
 Map.of_alist_multi (module Int) [ 1, "a"; 1, "c" ]   (* {1 -> ["a"; "c"]}: build from a list of pairs *)
 Map.singleton (module Int) k v   Map.set m ~key ~data   Map.mem m k   Map.length m
 Map.find_exn m k   Map.find m k (Some/None)   Map.keys m   Map.filter m ~f:(fun value -> ..)
+Map.of_alist_exn (module Char) [ 'a', 1 ]   Map.map m ~f (same keys, new values)   Map.Poly.singleton k v
 ```
 
 Interval sets (inclusive `(lo, hi)`): sort, then fold keeping the result **reversed** so the head is `out.back()`:
@@ -213,6 +226,7 @@ Array.length grid   String.length grid.(r)
 
 ```ocaml
 Array.init 6 ~f:(fun i -> List.count l ~f:(fun x -> x = i))   (* count into array *)
+Array.make_matrix ~dimx:4 ~dimy:4 0   [| 0, m; m, n - 1 |].(d)   (* 2D array · index a literal *)
 Array.create ~len:6 0      a.(2)      a.(2) <- a.(2) + 1      Array.fold a ~init:0 ~f:( + )
 let t = ref 0 in  for i = 1 to 3 do t := !t + i done;  !t     (* := write, ! read *)
 ```
