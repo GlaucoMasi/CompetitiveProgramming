@@ -2,25 +2,31 @@
 # ./aoc new 1            crea Day1/ con pt1.ml, pt2.ml, input.txt, example.txt
 # ./aoc run 1            esegue pt1 e pt2 su example.txt e input.txt
 # ./aoc run 1 2 [file]   compila ed esegue Day1/pt2 (default: input.txt)
-# ./aoc all              esegue tutti i giorni (come run N)
+# ./aoc all              esegue tutti i giorni solo su input.txt, con tempo totale
 set -euo pipefail
 self=$(realpath "$0")
 caller=$PWD
 cd "$(dirname "$self")"
 usage() { sed -n '2,5p' "$self"; exit 1; }
 
-# esegue pt1 e pt2 (se esistono) di Day$1 su example.txt e input.txt
+# esegue pt1 e pt2 (se esistono) di Day$1 sui file dati (default: example input)
+total_ms=0
 run_day() {
-  local dir="Day$1" p f out start
+  local dir="Day$1" p f out start ms
+  shift
+  local files=(example input)
+  [ $# -eq 0 ] || files=("$@")
   dune build "./$dir"
   for p in 1 2; do
     [ -e "$dir/pt$p.ml" ] || continue
-    for f in example input; do
+    for f in "${files[@]}"; do
       [ -s "$dir/$f.txt" ] || continue
       printf 'pt%s %-8s ' "$p" "$f"
       start=$(date +%s%N)
       if out=$("./_build/default/$dir/pt$p.exe" < "$dir/$f.txt" 2>&1); then
-        printf '%-12s %4dms\n' "$(echo "$out" | tr '\n' ' ')" "$(( ($(date +%s%N) - start) / 1000000 ))"
+        ms=$(( ($(date +%s%N) - start) / 1000000 ))
+        total_ms=$((total_ms + ms))
+        printf '%-12s %4dms\n' "$(echo "$out" | tr '\n' ' ')" "$ms"
       else
         printf 'ERROR %s  (details: ./aoc run %s %s %s.txt)\n' "$(echo "$out" | head -1)" "$1" "$p" "$f"
       fi
@@ -31,8 +37,9 @@ run_day() {
 if [ "${1:-}" = all ]; then
   for d in $(ls -d Day* | sort -V); do
     echo "== $d"
-    run_day "${d#Day}"
+    run_day "${d#Day}" input
   done
+  printf '\nTotale: %dms\n' "$total_ms"
   exit 0
 fi
 
