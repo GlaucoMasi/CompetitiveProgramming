@@ -2,11 +2,39 @@
 # ./aoc new 1            crea Day1/ con pt1.ml, pt2.ml, input.txt, example.txt
 # ./aoc run 1            esegue pt1 e pt2 su example.txt e input.txt
 # ./aoc run 1 2 [file]   compila ed esegue Day1/pt2 (default: input.txt)
+# ./aoc all              esegue tutti i giorni (come run N)
 set -euo pipefail
 self=$(realpath "$0")
 caller=$PWD
 cd "$(dirname "$self")"
-usage() { sed -n '2,4p' "$self"; exit 1; }
+usage() { sed -n '2,5p' "$self"; exit 1; }
+
+# esegue pt1 e pt2 (se esistono) di Day$1 su example.txt e input.txt
+run_day() {
+  local dir="Day$1" p f out start
+  dune build "./$dir"
+  for p in 1 2; do
+    [ -e "$dir/pt$p.ml" ] || continue
+    for f in example input; do
+      [ -s "$dir/$f.txt" ] || continue
+      printf 'pt%s %-8s ' "$p" "$f"
+      start=$(date +%s%N)
+      if out=$("./_build/default/$dir/pt$p.exe" < "$dir/$f.txt" 2>&1); then
+        printf '%-12s %4dms\n' "$(echo "$out" | tr '\n' ' ')" "$(( ($(date +%s%N) - start) / 1000000 ))"
+      else
+        printf 'ERROR %s  (details: ./aoc run %s %s %s.txt)\n' "$(echo "$out" | head -1)" "$1" "$p" "$f"
+      fi
+    done
+  done
+}
+
+if [ "${1:-}" = all ]; then
+  for d in $(ls -d Day* | sort -V); do
+    echo "== $d"
+    run_day "${d#Day}"
+  done
+  exit 0
+fi
 
 [[ "${2:-}" =~ ^[0-9]+$ ]] || usage
 dir="Day$2"
@@ -22,19 +50,7 @@ case "$1" in
     dune build "./$dir" ;; # serve all'editor
   run)
     if [ -z "${3:-}" ]; then
-      dune build "./$dir"
-      for p in 1 2; do
-        for f in example input; do
-          [ -s "$dir/$f.txt" ] || continue
-          printf 'pt%s %-8s ' "$p" "$f"
-          start=$(date +%s%N)
-          if out=$("./_build/default/$dir/pt$p.exe" < "$dir/$f.txt" 2>&1); then
-            printf '%-12s %4dms\n' "$(echo "$out" | tr '\n' ' ')" "$(( ($(date +%s%N) - start) / 1000000 ))"
-          else
-            printf 'ERROR %s  (details: ./aoc run %s %s %s.txt)\n' "$(echo "$out" | head -1)" "$2" "$p" "$f"
-          fi
-        done
-      done
+      run_day "$2"
       exit 0
     fi
     [[ "$3" =~ ^[12]$ ]] || usage
